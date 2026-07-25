@@ -28,7 +28,8 @@ exports.handler = async function(event) {
     }
 
     const store = getStore({ name: "rsvps", siteID, token });
-    const id    = "rsvp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    // If editing an existing entry, reuse its ID
+    const id = body._overwriteId || ("rsvp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7));
     const entry = {
       id,
       name:        name.trim(),
