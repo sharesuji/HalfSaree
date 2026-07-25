@@ -61,6 +61,36 @@
     .badge.bless { background:#ede6f6; color:var(--purple); }
     .blessing-msg { font-style:italic; color:var(--muted); font-size:0.86rem; margin-top:0.25rem; }
     .empty-state { padding:4rem 2rem; text-align:center; color:var(--muted); }
+
+    .del-btn, .edit-btn {
+      background: transparent; padding: 0.25rem 0.6rem;
+      font-family: 'Jost', sans-serif; font-size: 0.68rem;
+      cursor: pointer; border-radius: 3px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .del-btn  { border: 1px solid #e0c8d0; color: #c0392b; }
+    .edit-btn { border: 1px solid #c8d8e0; color: #2271b1; margin-right: 0.3rem; }
+    .del-btn:hover  { background: #c0392b; color: #fff; border-color: #c0392b; }
+    .edit-btn:hover { background: #2271b1; color: #fff; border-color: #2271b1; }
+    .action-btns { display: flex; gap: 0.3rem; }
+
+    .confirm-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(44,27,61,0.55); z-index: 999;
+      align-items: center; justify-content: center;
+    }
+    .confirm-overlay.show { display: flex; }
+    .confirm-box {
+      background: #fff; padding: 2rem 2.5rem; max-width: 380px;
+      width: 90%; box-shadow: 0 8px 40px rgba(44,27,61,0.2); text-align: center;
+    }
+    .confirm-box h3 { font-family:'Cormorant Garamond',serif; font-size:1.4rem; color:var(--magenta); margin-bottom:0.5rem; }
+    .confirm-box p  { font-size:0.85rem; color:var(--muted); margin-bottom:1.5rem; }
+    .confirm-btns   { display:flex; gap:0.75rem; justify-content:center; }
+    .confirm-yes { padding:0.6rem 1.5rem; background:#c0392b; color:#fff; border:none; cursor:pointer; font-family:'Jost',sans-serif; font-size:0.78rem; letter-spacing:0.1em; }
+    .confirm-no  { padding:0.6rem 1.5rem; background:transparent; border:1px solid #ccc; color:var(--muted); cursor:pointer; font-family:'Jost',sans-serif; font-size:0.78rem; letter-spacing:0.1em; }
+    .confirm-yes:hover { background:#a93226; }
+    .confirm-no:hover  { border-color:var(--plum); color:var(--plum); }
   </style>
 </head>
 <body>
@@ -74,6 +104,64 @@
       placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()" />
     <button class="login-btn" id="login-btn" onclick="doLogin()">View RSVPs</button>
     <p id="login-error">Incorrect password or server error. Please try again.</p>
+  </div>
+</div>
+
+<!-- Edit RSVP overlay -->
+<div class="confirm-overlay" id="edit-overlay">
+  <div class="confirm-box" style="max-width:460px;text-align:left;">
+    <h3 style="margin-bottom:1rem;">Edit RSVP</h3>
+    <input type="hidden" id="edit-id" />
+
+    <label class="field-label" style="font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.3rem;margin-top:0.75rem;">Name</label>
+    <input type="text" id="edit-name" style="width:100%;padding:0.6rem 0.85rem;border:1px solid #ddd;font-family:'Jost',sans-serif;font-size:0.9rem;outline:none;margin-bottom:0.5rem;" />
+
+    <label class="field-label" style="font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.3rem;margin-top:0.5rem;">Status</label>
+    <select id="edit-type" style="width:100%;padding:0.6rem 0.85rem;border:1px solid #ddd;font-family:'Jost',sans-serif;font-size:0.9rem;outline:none;margin-bottom:0.5rem;">
+      <option value="yes">🌸 Joyfully Attending</option>
+      <option value="bless">🙏 Sending Blessings</option>
+    </select>
+
+    <div id="edit-attending-fields">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-top:0.5rem;">
+        <div>
+          <label class="field-label" style="font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.3rem;">🧑 Adults</label>
+          <select id="edit-adults" style="width:100%;padding:0.6rem 0.85rem;border:1px solid #ddd;font-family:'Jost',sans-serif;font-size:0.9rem;outline:none;">
+            ${[...Array(11)].map((_,i)=>`<option value="${i}">${i}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="field-label" style="font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.3rem;">👧 Kids</label>
+          <select id="edit-kids" style="width:100%;padding:0.6rem 0.85rem;border:1px solid #ddd;font-family:'Jost',sans-serif;font-size:0.9rem;outline:none;">
+            ${[...Array(7)].map((_,i)=>`<option value="${i}">${i}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="edit-bless-fields" style="display:none;margin-top:0.5rem;">
+      <label class="field-label" style="font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.3rem;">Blessing Message</label>
+      <textarea id="edit-message" style="width:100%;padding:0.6rem 0.85rem;border:1px solid #ddd;font-family:'Jost',sans-serif;font-size:0.9rem;outline:none;min-height:80px;resize:vertical;"></textarea>
+    </div>
+
+    <p id="edit-error" style="color:#c0392b;font-size:0.8rem;margin-top:0.5rem;display:none;"></p>
+
+    <div class="confirm-btns" style="margin-top:1.5rem;">
+      <button class="confirm-no"  onclick="closeEdit()">Cancel</button>
+      <button class="confirm-yes" style="background:var(--magenta);" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation overlay -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3>Delete RSVP?</h3>
+    <p id="confirm-name">This will permanently remove this entry.</p>
+    <div class="confirm-btns">
+      <button class="confirm-no"  onclick="closeConfirm()">Cancel</button>
+      <button class="confirm-yes" onclick="confirmDelete()">Delete</button>
+    </div>
   </div>
 </div>
 
@@ -218,7 +306,7 @@
     tb.innerHTML = `<table>
       <thead><tr>
         <th>Name</th>${isAll?'<th>Status</th>':''}
-        <th>Contact</th><th>Adults</th><th>Kids</th><th>Total</th><th>Submitted</th>
+        <th>Contact</th><th>Adults</th><th>Kids</th><th>Total</th><th>Submitted</th><th></th>
       </tr></thead>
       <tbody>${rows.map(r => {
         const isBless = r.type === 'bless';
@@ -235,6 +323,10 @@
           ${isAll?`<td><span class="badge${isBless?' bless':''}">${isBless?'🙏 Blessings':'🌸 Attending'}</span></td>`:''}
           <td>${contact}</td><td>${adults}</td><td>${kids}</td><td>${total}</td>
           <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">${date}</td>
+          <td><div class="action-btns">
+            <button class="edit-btn" onclick="openEdit(${JSON.stringify(r)})">✎ Edit</button>
+            <button class="del-btn"  onclick="askDelete('${escHtml(r.id||'')}','${escHtml(r.name)}')">✕ Delete</button>
+          </div></td>
         </tr>`;
       }).join('')}</tbody></table>`;
   }
@@ -258,6 +350,109 @@
   }
 
   // Auto-restore session
+  /* ── Edit RSVP ─── */
+  function openEdit(r) {
+    document.getElementById('edit-id').value      = r.id || '';
+    document.getElementById('edit-name').value    = r.name || '';
+    document.getElementById('edit-type').value    = r.type || 'yes';
+    document.getElementById('edit-adults').value  = r.adults || '1';
+    document.getElementById('edit-kids').value    = r.kids   || '0';
+    document.getElementById('edit-message').value = r.message || '';
+    toggleEditFields(r.type || 'yes');
+    document.getElementById('edit-error').style.display = 'none';
+    document.getElementById('edit-overlay').classList.add('show');
+  }
+
+  function toggleEditFields(type) {
+    document.getElementById('edit-attending-fields').style.display = type !== 'bless' ? 'block' : 'none';
+    document.getElementById('edit-bless-fields').style.display     = type === 'bless' ? 'block' : 'none';
+  }
+  document.addEventListener('change', e => {
+    if (e.target.id === 'edit-type') toggleEditFields(e.target.value);
+  });
+
+  function closeEdit() {
+    document.getElementById('edit-overlay').classList.remove('show');
+  }
+
+  async function saveEdit() {
+    const id      = document.getElementById('edit-id').value;
+    const name    = document.getElementById('edit-name').value.trim();
+    const type    = document.getElementById('edit-type').value;
+    const adults  = document.getElementById('edit-adults').value;
+    const kids    = document.getElementById('edit-kids').value;
+    const message = document.getElementById('edit-message').value.trim();
+    const errEl   = document.getElementById('edit-error');
+    const pwd     = adminPwd || sessionStorage.getItem('v_pwd') || '';
+
+    errEl.style.display = 'none';
+    if (!name) { errEl.textContent = 'Name is required.'; errEl.style.display = 'block'; return; }
+
+    // Find original entry and merge
+    const original = allRsvps.find(r => r.id === id) || {};
+    const updated  = {
+      ...original,
+      name, type, adults, kids,
+      guests: String((parseInt(adults)||0) + (parseInt(kids)||0)),
+      message,
+    };
+
+    try {
+      const res = await fetch('/.netlify/functions/submit-rsvp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...updated, _overwriteId: id, key: pwd })
+      });
+      if (!res.ok) throw new Error('Save failed');
+
+      // Update local array
+      const idx = allRsvps.findIndex(r => r.id === id);
+      if (idx !== -1) allRsvps[idx] = updated;
+      closeEdit();
+      updateStats();
+      renderTable(currentTab);
+    } catch(e) {
+      errEl.textContent = 'Error saving: ' + e.message;
+      errEl.style.display = 'block';
+    }
+  }
+
+  /* ── Delete RSVP ─── */
+  let deleteId = null;
+
+  function askDelete(id, name) {
+    deleteId = id;
+    document.getElementById('confirm-name').textContent = 'Remove "' + name + '" from the guest list?';
+    document.getElementById('confirm-overlay').classList.add('show');
+  }
+
+  function closeConfirm() {
+    deleteId = null;
+    document.getElementById('confirm-overlay').classList.remove('show');
+  }
+
+  async function confirmDelete() {
+    if (!deleteId) return;
+    const id  = deleteId;
+    const pwd = adminPwd || sessionStorage.getItem('v_pwd') || '';
+    closeConfirm();
+
+    try {
+      const res = await fetch(
+        `/.netlify/functions/delete-rsvp?key=${encodeURIComponent(pwd)}&id=${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Delete failed');
+      // Remove from local array and re-render
+      allRsvps = allRsvps.filter(r => r.id !== id);
+      updateStats();
+      renderTable(currentTab);
+    } catch(e) {
+      alert('Error deleting: ' + e.message);
+    }
+  }
+
   if (sessionStorage.getItem('v_auth')==='1') {
     adminPwd = sessionStorage.getItem('v_pwd') || '';
     showAdmin();
