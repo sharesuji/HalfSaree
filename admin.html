@@ -324,7 +324,7 @@
           <td>${contact}</td><td>${adults}</td><td>${kids}</td><td>${total}</td>
           <td style="color:var(--muted);font-size:0.8rem;white-space:nowrap">${date}</td>
           <td><div class="action-btns">
-            <button class="edit-btn" onclick="openEdit(${JSON.stringify(r)})">✎ Edit</button>
+            <button class="edit-btn" onclick="openEdit('${escHtml(r.id||'')}')">✎ Edit</button>
             <button class="del-btn"  onclick="askDelete('${escHtml(r.id||'')}','${escHtml(r.name)}')">✕ Delete</button>
           </div></td>
         </tr>`;
@@ -351,7 +351,9 @@
 
   // Auto-restore session
   /* ── Edit RSVP ─── */
-  function openEdit(r) {
+  function openEdit(id) {
+    const r = allRsvps.find(x => x.id === id);
+    if (!r) { alert('Could not find this entry. Please refresh and try again.'); return; }
     document.getElementById('edit-id').value      = r.id || '';
     document.getElementById('edit-name').value    = r.name || '';
     document.getElementById('edit-type').value    = r.type || 'yes';
@@ -398,12 +400,17 @@
     };
 
     try {
-      const res = await fetch('/.netlify/functions/submit-rsvp', {
+      const res  = await fetch('/.netlify/functions/submit-rsvp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...updated, _overwriteId: id, key: pwd })
+        body: JSON.stringify({ ...updated, _overwriteId: id })
       });
-      if (!res.ok) throw new Error('Save failed');
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch(e) {
+        throw new Error('Function error — check Netlify Functions tab.');
+      }
+      if (!res.ok) throw new Error(data.error || 'Save failed');
 
       // Update local array
       const idx = allRsvps.findIndex(r => r.id === id);
